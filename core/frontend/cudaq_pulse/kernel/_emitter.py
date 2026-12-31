@@ -3203,6 +3203,21 @@ class PulseIREmitter:
             from cudaq_pulse.kernel._loop_entries import roll
 
             return roll(self, loop, prog, for_idx, exit_idx)
+        retries = getattr(self, "_round_joins", None)
+        if (
+            retries
+            and unbound is None
+            and entered is None
+            and not hoisted
+            and loop.it.__class__.__name__ != "_Peeled"
+        ):
+            name = retries.get((prog.code, for_idx, len(loop.rng), id(self._fn_globals)))
+            if name is not None:
+                value = self.locals.get(name)
+                if value.__class__ is IRValue and value.vtype == "waveform":
+                    # Start with the unbound trace. It still charges the rounds
+                    # against this invocation's budget and can peel the first.
+                    unbound = {name: value}
         rng = loop.rng
         stack = self.stack
         saved_stack = list(stack)
