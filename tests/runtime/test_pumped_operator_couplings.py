@@ -466,3 +466,30 @@ def test_a_stated_coupling_operator_on_the_gpu_matches_the_cpu():
     gpu = pulse.simulate(buffer_driven, *qudits, backend="gpu")
     assert gpu.dims == cpu.dims
     np.testing.assert_allclose(gpu.density_matrix, cpu.density_matrix, atol=1e-6)
+
+
+@pytest.mark.gpu
+def test_a_pump_on_a_coupling_line_on_the_gpu_matches_the_cpu():
+    from cudaq_pulse.ops import drive, get_coupling_line, get_drive_line, square, sync
+
+    system = pulse.quantum_system("cat_chain:2")
+
+    def program(pump):
+        @pulse.kernel
+        def filled_then_pumped(s, b):
+            p, d = get_coupling_line(s, b), get_drive_line(b)
+            sync(get_drive_line(s), d, p)
+            # The exchange does nothing to vacuum: fill the buffer first.
+            drive(d, square(200, 0.5))
+            sync(d, p)
+            if pump:
+                drive(p, square(200, 1.0), tone=p.tone)
+
+        return filled_then_pumped
+
+    qudits = system.qudit("C0"), system.qudit("B0")
+    cpu = pulse.simulate(program(True), *qudits)
+    without = pulse.simulate(program(False), *qudits)
+    gpu = pulse.simulate(program(True), *qudits, backend="gpu")
+    assert np.abs(cpu.density_matrix - without.density_matrix).max() > 0.1
+    np.testing.assert_allclose(gpu.density_matrix, cpu.density_matrix, atol=1e-5)
