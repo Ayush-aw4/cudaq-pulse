@@ -18232,8 +18232,8 @@ scheduleRounds(mlir::Region &region, mlir::Operation *root, Resources resources,
           continue;
         // A stated period rules out taking rounds off or splitting the
         // loop. Keeping the later placement can change the drive phase.
-        if (auto period =
-                loop->getAttrOfType<mlir::IntegerAttr>(kStatedPeriodAttr)) {
+        if (auto period = loop->template getAttrOfType<mlir::IntegerAttr>(
+                kStatedPeriodAttr)) {
           auto error = loop->emitError("this loop states a period of ");
           error << period.getInt() << " cycles, and the "
                 << change->getName().stripDialect()
