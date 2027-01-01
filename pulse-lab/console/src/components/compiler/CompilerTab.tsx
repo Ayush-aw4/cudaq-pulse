@@ -415,6 +415,7 @@ const CompilerTab = ({ active = true, toolchain, savedRevision, starter }: {
       <header className="compiler-heading flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 flex-1">
           <h1 className="pl-page-head__title">Compiler Explorer</h1>
+          {compiler.recovered && <p role="status" className="mt-1 text-xs text-[var(--pl-fg-muted)]">Recovered unsaved edits.</p>}
           {experimentName && <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs text-[var(--pl-fg-muted)]">
             <p className="min-w-0 break-words">
               {recordedSource ? "Recorded experiment" : "Experiment"} · <span className="font-medium text-[var(--pl-fg)]">{experimentName}</span>
