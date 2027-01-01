@@ -623,7 +623,7 @@ def test_on_a_faster_clock_a_sample_per_cycle_steps_more_per_ns():
         ).lower(fast.qudits[0])
 
 
-def test_a_line_that_plays_four_samples_in_three_cycles_has_a_slew_too():
+def test_a_line_that_outputs_four_samples_in_three_cycles_has_a_slew_too():
     system = ladder_target(4, clock_ghz=1.8)
     _, node = _SHAPES["gaussian"]
     # Every third of four samples per cycle is one of 2.4 GHz at 1.8 GHz.
