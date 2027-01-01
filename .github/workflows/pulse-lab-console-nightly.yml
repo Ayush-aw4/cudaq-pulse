@@ -48,7 +48,8 @@ jobs:
       - name: Run console e2e tests
         working-directory: pulse-lab/console
         env:
-          E2E_SCREENSHOTS: "1"
+          # A folder, relative to pulse-lab/console: the one uploaded below.
+          E2E_SCREENSHOTS: e2e/screenshots
         run: |
           CHROME_BIN="$(find "$HOME/.cache/ms-playwright" -type f \( -name chrome -o -name headless_shell \) | head -n 1)"
           test -x "$CHROME_BIN"
