@@ -865,7 +865,10 @@ _FIRST_COMPILE = {
     # the body made it. Elsewhere an iterator costs two compares more.
     # Plus 19 (30,928 -> 30,947) from main: the annotations of _Tones that
     # mypy 2.5 reads (#1707).
-    "cudaq_pulse.kernel._emitter": 30_947,
+    # And 21 nodes (30,947 -> 30,968): once a loop is remembered for writing
+    # out or retrying, a loop's trace asks kernel/_round_joins.waveform_retry,
+    # loaded there, for the names a body reads before it rebinds them.
+    "cudaq_pulse.kernel._emitter": 30_968,
     "cudaq_pulse.kernel.bytecode_bridge": 526,
     # The select of a value that results chose is not counted here: it is in
     # _conditions, loaded at the first such value. The record of what an if
