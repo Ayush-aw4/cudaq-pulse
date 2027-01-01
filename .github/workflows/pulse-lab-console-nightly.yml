@@ -50,7 +50,7 @@ jobs:
         env:
           E2E_SCREENSHOTS: "1"
         run: |
-          CHROME_BIN="$(echo "$HOME"/.cache/ms-playwright/chromium-*/chrome-linux/chrome)"
+          CHROME_BIN="$(find "$HOME/.cache/ms-playwright" -type f \( -name chrome -o -name headless_shell \) | head -n 1)"
           test -x "$CHROME_BIN"
           CHROME_BIN="$CHROME_BIN" npm run test:e2e
       - name: Upload e2e screenshots
