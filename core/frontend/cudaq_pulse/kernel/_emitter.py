@@ -1231,10 +1231,11 @@ class _Lines:
     # move on, where its qudits are (``_sites.Sites``), read with getattr.
     # ``differ``: whether an if of this trace left a name or a list place on
     # lines of different channels; a loop kept as one body then looks at
-    # its rounds (``_round_joins``). ``written``: None until a loop the
-    # default threshold writes out is written out as its rounds differ; then
-    # (code, index, rounds) of each such loop, which is not traced as one
-    # body again with those rounds. ``errors``: from the first kernel
+    # its rounds (``_round_joins``). ``written``: None until the first loop
+    # remembered for writing out or retrying. Only loops written out at
+    # the default threshold go in the set, keyed by (code, index, rounds).
+    # Retry names belong to the individual emitter (``_round_joins``).
+    # ``errors``: from the first kernel
     # mistake the trace goes on past (``_emit_errors.resume``) on, each such
     # mistake, raised together where the trace ends; read with getattr.
     __slots__ = (
@@ -3191,10 +3192,13 @@ class PulseIREmitter:
         entered: Any = None,
     ) -> bool:
         lines = self._lines
-        if lines.written is not None and (prog.code, for_idx, len(loop.rng)) in lines.written:
-            # Its rounds differed before, and the default threshold writes
-            # it out (_round_joins._charge): written out again, untraced.
-            return False
+        if lines.written is not None:
+            if (prog.code, for_idx, len(loop.rng)) in lines.written:
+                # The default threshold writes it out. Do so again, untraced.
+                return False
+            from cudaq_pulse.kernel._round_joins import waveform_retry
+
+            unbound = waveform_retry(self, loop, prog, for_idx, hoisted, unbound, entered)
         if self.b._n_readouts and unbound is None:
             # A name the body may rebind can hold a result that is held
             # elsewhere too: looked at once, before the body is traced.
@@ -3203,21 +3207,6 @@ class PulseIREmitter:
             from cudaq_pulse.kernel._loop_entries import roll
 
             return roll(self, loop, prog, for_idx, exit_idx)
-        retries = getattr(self, "_round_joins", None)
-        if (
-            retries
-            and unbound is None
-            and entered is None
-            and not hoisted
-            and loop.it.__class__.__name__ != "_Peeled"
-        ):
-            name = retries.get((prog.code, for_idx, len(loop.rng), id(self._fn_globals)))
-            if name is not None:
-                value = self.locals.get(name)
-                if value.__class__ is IRValue and value.vtype == "waveform":
-                    # Start with the unbound trace. It still charges the rounds
-                    # against this invocation's budget and can peel the first.
-                    unbound = {name: value}
         rng = loop.rng
         stack = self.stack
         saved_stack = list(stack)

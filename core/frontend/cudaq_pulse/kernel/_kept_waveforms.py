@@ -99,6 +99,10 @@ def read_first(
         state = _state(tracer)
         if key not in state:
             state[key] = name if _fixed_nest(tracer, prog, for_idx, name) else None
+            if state[key] is not None and tracer._lines.written is None:
+                # Enable the revisit path without marking this loop as already
+                # written out. Each retry must still account for its rounds.
+                tracer._lines.written = set()
 
 
 def _fixed_nest(tracer: PulseIREmitter, prog: Any, header: int, name: str) -> bool:
