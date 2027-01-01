@@ -904,7 +904,10 @@ _FIRST_COMPILE = {
     # an if's is a list of where its record ends, for a line's fetch moved
     # before it (kernel/_arm_lines.py), and a loop's an empty dict, within
     # the same ceiling.
-    "cudaq_pulse.kernel.packed_ir_builder": 12_030,
+    # And 24 nodes (12,030 -> 12,054): the values written for an expression are
+    # found by its id, as its hash would need its value, and the builder keeps
+    # the expressions, whose ids Python could give to others.
+    "cudaq_pulse.kernel.packed_ir_builder": 12_054,
 }
 # The standard library's modules packed_ir_builder imports with it.
 _FIRST_COMPILE_STDLIB = {"array", "struct", "_struct"}
