@@ -652,8 +652,8 @@ def test_next_reads_a_generator_expression(width):
         f"def python():\n    {source}    return width\n",
         namespace,
     )
-    (played,) = pulse.kernel(namespace["k"]).lower(Q[0]).schedule
-    assert played.duration_cycles == namespace["python"]()
+    (driven,) = pulse.kernel(namespace["k"]).lower(Q[0]).schedule
+    assert driven.duration_cycles == namespace["python"]()
 
 
 def test_each_round_of_a_loop_reads_the_next_item_of_a_generator_expression():
@@ -665,8 +665,8 @@ def test_each_round_of_a_loop_reads_the_next_item_of_a_generator_expression():
             drive(d, square(next(widths), 0.1))
             wait(d, 8)
 
-    played = k.lower(Q[0]).schedule
-    widths = [p.duration_cycles for p in played if p.kind == "drive"]
+    driven = k.lower(Q[0]).schedule
+    widths = [p.duration_cycles for p in driven if p.kind == "drive"]
     assert widths == [8 * n for n in range(1, 21)]
 
 
