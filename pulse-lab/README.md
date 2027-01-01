@@ -93,6 +93,8 @@ cd cudaq-pulse/pulse-lab/console
 npm ci
 ```
 
+`npm ci` prints deprecation and `npm audit` warnings from the current dependencies; you can ignore them. Do not run `npm audit fix`, which rewrites `package-lock.json`.
+
 ### Run the UI
 
 There are three ways to run it. Commands run from `pulse-lab/console/` unless they say otherwise.
@@ -109,7 +111,7 @@ There are three ways to run it. Commands run from `pulse-lab/console/` unless th
 VITE_PULSE_RUNTIME=browser npm run dev
 ```
 
-Open <http://localhost:5173/console/>. It starts in **Compiler** with the Transmons sample. Vite serves the sample files from the source tree. The browser keeps its own copies, so use a fresh browser profile to pick up changed samples or replace copies that contain HTML from an earlier dev session. **Compile** and **Run** need the WebAssembly engine, which this dev server does not provide.
+Open <http://localhost:5173/console/>. It starts in **Compiler** with the Transmons sample. Vite serves the sample files from the source tree. The browser keeps its own copies of the samples. If a sample file shows HTML (it starts with `<!DOCTYPE html>`), the copy was saved during an earlier dev session: open the page in a private window, or clear the site data for `localhost:5173` (browser developer tools → **Application** → **Storage** → **Clear site data**) and reload. **Compile** and **Run** need the WebAssembly engine, which this dev server does not provide.
 
 **Service and dev server.** Start the service in one terminal, from `pulse-lab/`:
 
@@ -123,7 +125,7 @@ Then start the dev server in a second terminal, from `pulse-lab/console/`:
 npm run dev
 ```
 
-The dev server proxies `/api` and the other service paths to the service, so edits in `console/src/` reload in place at <http://localhost:5173/console/>. If the service runs on another port (`--port`), point the proxy at it with `PULSE_LAB_URL`, for example `PULSE_LAB_URL=http://127.0.0.1:9000 npm run dev`.
+The dev server proxies `/api` and the other service paths to the service, so edits in `console/src/` reload in place at <http://localhost:5173/console/>. If the service runs on another port (`--port`), point the proxy at it with `PULSE_LAB_URL`, for example `PULSE_LAB_URL=http://127.0.0.1:9000 npm run dev`. If the service is not running, the dev server logs `http proxy error: /api` with `ECONNREFUSED 127.0.0.1:8765`: start the service, or use the browser edition instead. Work at `localhost:5173` in this setup: `127.0.0.1:8765` serves the last `npm run build:pulse` output, not your edits.
 
 **Service and built UI.** Build the interface, then serve it:
 
@@ -136,7 +138,7 @@ This opens <http://127.0.0.1:8765>. Run `npm run build:pulse` again and reload a
 
 On the launcher, choose **Transmons**. It opens in **Compiler**, and the side navigation has **Device**, **Calibration**, **Compiler** and **Run**. Transmons, Neutral Atoms and Cat Qubits are three kinds of simulated quantum hardware; treat them as sample projects.
 
-To see the design tokens and shared components in every theme, open the component gallery at <http://localhost:5173/console/gallery.html> while `npm run dev` runs. The gallery is for development only: the production build fails if the app imports it.
+To see the design tokens and shared components in every theme, run the browser edition (`VITE_PULSE_RUNTIME=browser npm run dev`) and open the component gallery at <http://localhost:5173/console/gallery.html>. The gallery needs no service. The gallery is for development only: the production build fails if the app imports it.
 
 ### Where things live
 
@@ -165,7 +167,7 @@ npx tsc --noEmit                    # type-check
 npx eslint <the files you changed>
 ```
 
-CI runs `npm ci`, the type-check, the Vitest suite and the production build on Node 24 for every change under `pulse-lab/console/`. `npm run lint` over the whole app still reports older errors, so lint only the files you changed. Many existing files are not formatted by Prettier yet, so `npm run format` would rewrite the whole app: format only what you change, and keep the diff to your change.
+CI runs `npm ci`, the type-check, the Vitest suite and the production build on Node 24 for every change under `pulse-lab/console/`. `npm run lint` over the whole app still reports older errors, so lint only the files you changed. ESLint also prints a warning that your TypeScript version is not officially supported by `@typescript-eslint`; it still lints correctly. If a test fails in the full suite but passes when you run its file on its own (`npx vitest run <file>`), it is timing-sensitive: mention it in the pull request rather than changing the test. Many existing files are not formatted by Prettier yet, so `npm run format` would rewrite the whole app: format only what you change, and keep the diff to your change.
 
 ### UI conventions
 
