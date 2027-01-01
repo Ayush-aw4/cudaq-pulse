@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+name: Pulse Lab console nightly
+
+# Nightly run of the Pulse Lab console end-to-end tests (headless Chrome
+# against a local pulselab server, including the axe accessibility
+# checks). These are too slow and browser-dependent for every pull
+# request, so they run on a schedule and on demand instead; the unit
+# tests and build stay in pulse-lab-console.yml. Scheduled workflows
+# only run from the default branch, so this starts once it is merged.
+# See pulse-lab/console/e2e/README.md.
+on:
+  schedule:
+    # 07:47 UTC daily, offset from property-nightly (07:17 UTC).
+    - cron: "47 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pulse-lab-console-nightly
+  cancel-in-progress: false
+
+jobs:
+  e2e:
+    name: Pulse Lab console e2e
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f804176991868e8 # v6.4.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: pulse-lab/console/package-lock.json
+      - name: Install console dependencies
+        working-directory: pulse-lab/console
+        run: npm ci --ignore-scripts
+      - name: Run console e2e tests
+        working-directory: pulse-lab/console
+        run: npm run test:e2e
