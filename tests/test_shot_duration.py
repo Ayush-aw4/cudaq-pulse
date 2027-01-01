@@ -458,7 +458,7 @@ def test_the_shot_is_the_sum_written_out_for_random_controllers(seed):
     low = pulse.compile(rounds, quantum_system=qs).lower(qs.qudits[0], n)
     total = (
         Fraction(low.timing.latest_end_cycles, 2)
-        + Fraction(reset)
+        + Fraction(repr(reset))
         + Fraction(overhead)
         + Fraction(transfer) * n
     )
