@@ -19,14 +19,16 @@ tone later in the round) and generated ones.
 
 from __future__ import annotations
 
+import math
 import random
 from typing import Any
 
 import cudaq_pulse as pulse
 import pytest
-from cudaq_pulse.controller import DriveLine, ReadoutLine
+from cudaq_pulse.controller import _AMPLITUDES, _PARAMETERS, DriveLine, ReadoutLine
 from cudaq_pulse.ops import (
     drive,
+    get_coupling_line,
     get_drive_line,
     get_readout_line,
     readout,
@@ -38,6 +40,7 @@ from cudaq_pulse.ops import (
     wait,
 )
 from cudaq_pulse.quantum_systems import PhysicalQudit
+from cudaq_pulse.quantum_systems.tuning import FluxTuning
 
 from ._exports import written_out_differs
 
@@ -660,6 +663,67 @@ def test_a_kept_loop_with_a_measured_phase_shift_and_a_gate_call_plays_as_writte
     assert written_out_differs(written, _given(MEASURED[name], KEPT, policy, "call")) == []
 
 
+_TUNING = FluxTuning(ec_hz=1.65e8, ej_max_hz=2.6e10, asymmetry=0.47, idle_flux=0.0)
+COUPLED = pulse.quantum_system(
+    name="retuned_coupled",
+    qudits={
+        0: PhysicalQudit(0, 5.0e9, 50.0, 30.0, anharmonicity_hz=-3.0e8, tuning=_TUNING),
+    },
+)
+
+
+def _coupled_events(lowered: Any) -> tuple[list[dict], set[int], int]:
+    """The drives and readouts from the typed walk of a coupling-line module,
+    its coupling line numbers, and how many drives played on them."""
+    with lowered._lock:
+        lines, events, *_ = lowered._concrete().coupled_controller_program(_PARAMETERS, _AMPLITUDES)
+    coupling = {line["line"] for line in lines if line["role"] == "coupling"}
+    assert coupling
+    coupled = sum(1 for ev in events if ev.get("line") in coupling and ev["kind"] == "drive")
+    pulses = [
+        {key: event[key] for key in SAID}
+        for event in events
+        if event["kind"] in ("drive", "readout")
+    ]
+    return (
+        sorted(pulses, key=lambda e: (e["start_cycles"], e["line"], e["kind"])),
+        coupling,
+        coupled,
+    )
+
+
+@pytest.mark.parametrize("where", ["outside", "inside"])
+@pytest.mark.parametrize("policy", POLICIES)
+def test_kept_loop_with_coupling_line_retunes_as_written_out(policy: str, where: str) -> None:
+    """Issue #1341: a module with a coupling line peels a loop's first round
+    when a retune differs there, matching the written-out drives and readouts."""
+
+    def lower(threshold: int) -> Any:
+        @pulse.kernel(unroll_threshold=threshold)
+        def k(q):
+            r = get_readout_line(q)
+            d = get_drive_line(q)
+            c = get_coupling_line(q)
+            if where == "outside":
+                drive(c, square(12, 0.05))
+            for _ in range(3):
+                if where == "inside":
+                    drive(c, square(12, 0.05))
+                for _ in range(2):
+                    shift_frequency(d.tone, 1e5)
+                _read(r)
+                _two(d)
+            drive(get_drive_line(q), square(16, 0.45))
+
+        return pulse.compile(k, quantum_system=COUPLED, schedule=policy).lower(COUPLED.qudits[0])
+
+    kept, _, kept_coupled = _coupled_events(lower(KEPT))
+    written, coupling, written_coupled = _coupled_events(lower(WRITTEN_OUT))
+    assert kept_coupled == written_coupled > 0
+    assert all(event["phase_rad"] is not None for event in written if event["line"] not in coupling)
+    assert written_out_differs(written, kept) == []
+
+
 # A pair of drives fills exactly 24 cycles. The three readout pairs on a
 # different line last 120 cycles. With the closing drive of 16 cycles the
 # first drive thus starts at 32 under alap and at 0 under asap.
@@ -698,8 +762,6 @@ def _fixed_retune(policy, kept):
 
 @pytest.mark.parametrize("policy", ["alap", "alap_rcp"])
 def test_stated_first_retune_refused(policy):
-    import math
-
     ref = _fixed_retune(policy, False)
     drives = [e for e in _events(ref) if e["kind"] == "drive"]
     assert [e["start_cycles"] for e in drives] == [32, 48, 56, 72, 80, 96, 104]
