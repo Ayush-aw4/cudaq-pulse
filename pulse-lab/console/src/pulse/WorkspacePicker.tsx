@@ -103,7 +103,7 @@ export default function WorkspacePicker({ entries, currentRoot, launcherError, o
         </div>
         {loadError ? (
           <div className="flex flex-wrap items-center gap-3 rounded-md border border-[var(--border)] bg-[var(--panel)] p-4">
-            {loadError !== launcherError && <p className="break-words text-xs text-rose-400" role="alert">{loadError}</p>}
+            {loadError !== launcherError && <p className="break-words text-xs text-danger" role="alert">{loadError}</p>}
             <button type="button" className={action} onClick={() => {
               if (loadError === launcherError) onChanged?.();
               setLoadError("");
@@ -129,14 +129,18 @@ export default function WorkspacePicker({ entries, currentRoot, launcherError, o
                 <div className="pl-starter__actions mt-auto flex flex-wrap items-center gap-2 pt-2">
                   {active ? <span className="pl-starter__current">Current workspace</span> :
                     <button type="button" disabled={busy} className={primary}
-                    aria-label={`${starter.opened ? "Resume" : "Open"} ${starter.name}`}
+                    aria-label={
+                      opening?.starter === starter.id
+                        ? `Opening…: ${starter.name}`
+                        : `${starter.opened ? "Resume" : "Open"} workspace: ${starter.name}`
+                    }
                     onClick={() => void open("open_starter", { id: starter.id }, starter.id)}>
                     {opening?.starter === starter.id ? "Opening…" : starter.opened ? "Resume workspace" : "Open workspace"}
                     </button>}
                   {active && <WorkspaceDownload project={current} className={action} disabled={busy} />}
                 </div>
                 {opening?.starter === starter.id && <p role="status" className="sr-only">Opening {starter.name}…</p>}
-                {error?.starter === starter.id && <p role="alert" className="break-words text-xs text-rose-400">{error.message}</p>}
+                {error?.starter === starter.id && <p role="alert" className="break-words text-xs text-danger">{error.message}</p>}
               </li>;
             })}
           </ul>
@@ -180,7 +184,7 @@ export default function WorkspacePicker({ entries, currentRoot, launcherError, o
                 </p>
               </>
             )}
-            {error && error.starter === undefined && <p role="alert" className="break-words text-xs text-rose-400">{error.message}</p>}
+            {error && error.starter === undefined && <p role="alert" className="break-words text-xs text-danger">{error.message}</p>}
             <button type="submit" disabled={busy || !root.trim()}
               className={`${primary} mb-4`}>
               {busy && opening.starter === undefined ? "Opening…" : initialize ? "Set up workspace" : "Open workspace"}
