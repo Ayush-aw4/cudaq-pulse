@@ -154,7 +154,14 @@ _SCALARS = (int, float, complex, str, bytes, bool, type(None))
 
 # Bad-argument failures of a Python call evaluated at trace time. Anything
 # else (CompilationError, MemoryError, KeyboardInterrupt, ...) propagates.
-_EVALUATION_ERRORS = (TypeError, ValueError, ArithmeticError, LookupError, AttributeError)
+_EVALUATION_ERRORS = (
+    TypeError,
+    ValueError,
+    ArithmeticError,
+    LookupError,
+    AttributeError,
+    StopIteration,
+)
 
 
 class _EmptyCell:
@@ -858,11 +865,6 @@ class _Unrolled:
     def __init__(self, it: Any):
         self.it = it
         self.count = 0
-
-    def __iter__(self) -> Any:
-        # What a generator expression returns is consumed by Python calls,
-        # such as sum(), as well as by loops that the tracer runs.
-        return self.it
 
 
 _MISSING = object()
@@ -2023,7 +2025,7 @@ class PulseIREmitter:
 
                 elif op is _for_iter:
                     loop = stack[-_iter_slots]
-                    if type(loop) is _Unrolled:
+                    if isinstance(loop, _Unrolled):
                         value = next(loop.it, _MISSING)
                         if value is _MISSING:
                             del stack[-_iter_slots:]
@@ -3968,7 +3970,7 @@ class PulseIREmitter:
                     from ._conditions import any_or_all
 
                     items = call_args[0]
-                    generated = items.__class__ is _Unrolled
+                    generated = isinstance(items, _Unrolled)
                     self.stack.append(any_or_all(callable_val is any, items, e, generated))
                     return
                 raise

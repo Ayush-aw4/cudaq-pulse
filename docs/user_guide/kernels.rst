@@ -822,7 +822,8 @@ Besides the control flow above, a kernel body may use:
   tracing like the ``for`` loop it stands for, so
   ``[get_drive_line(q) for q in qubits]`` builds a list of lines and
   ``[readout(r, wf) for _ in range(12)]`` a list of results.
-- generator expressions, such as ``sum(a for a in amps)`` or
+- generator expressions, such as ``sum(a for a in amps)``,
+  ``next(a for a in amps if a > 0.1)`` or
   ``sync(*(lines[i] for i in active))``. A generator expression runs to
   the end where it is written, as a list comprehension would, so pulses
   it emits are emitted there, in order, even if what consumes it stops
