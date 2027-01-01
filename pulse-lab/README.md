@@ -173,7 +173,7 @@ CI runs `npm ci`, the type-check, the Vitest suite and the production build on N
 
 - **Colours come from the theme.** Use the CSS variables in `design/tokens.css` (`var(--pl-...)`) or the status colours in `tailwind.config.js`: `text-danger`, `text-warning`, `text-success`, `bg-danger-soft`, `bg-warning-soft`, `border-warning-line` and the like. Do not use raw Tailwind palette colours such as `text-red-500`: each theme supplies its own contrast-safe value, and a raw colour looks the same in all three.
 - **Tailwind builds its CSS from every `.ts` and `.tsx` file under `src/`**, including files the app never imports, so classes in an unused file still ship.
-- **Check new or changed UI for accessibility** with the [axe DevTools](https://www.deque.com/axe/devtools/) browser extension. The test suite has no automated axe check yet.
+- **Check new or changed UI for accessibility** with the [axe DevTools](https://www.deque.com/axe/devtools/) browser extension. The Vitest suite has no axe check; `npm run test:e2e` runs axe in headless Chrome on the launcher and each view (`console/e2e/README.md`), and CI runs it nightly rather than for each pull request.
 - **Show visual changes.** Add before and after screenshots in the Dark and Light themes to the pull request, and Retro too when colours change.
 
 ### Open a pull request
@@ -188,7 +188,7 @@ For full definitions, see the [CUDA-Q Pulse documentation](https://nvidia.github
 - **Coupling**: a link between two qudits that lets them interact, drawn as a line between them in topology views.
 - **Experiment** or **recipe**: a saved `*.lab.json` file that names the program to run, its fixed inputs and the values to sweep. The UI says experiment; files and code say recipe.
 - **Sweep** and **sweep point**: a sweep runs the same program many times while changing one or more inputs, such as a drive amplitude, across a range. A sweep point is one combination of those values; **Point** in Compiler chooses which one to compile.
-- **Compile**: turn a pulse program into a timed form a controller can play. Compiler output shows the result or the errors.
+- **Compile**: turn a pulse program into a timed form a controller can run. Compiler output shows the result or the errors.
 - **Pulse MLIR**: the text form of a pulse program that the compiler works on. Python and visual programs are translated into it, and Compiler output can display it.
 - **Schedule**: when each pulse, readout and wait starts on each line (a control channel that drives or reads a qudit), counted in clock cycles and shown as a timeline.
 - **Readout**: measuring a qudit's state during or at the end of a program. Run shows the results.
