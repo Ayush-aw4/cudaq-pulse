@@ -292,13 +292,17 @@ const CompilerTab = ({ active = true, toolchain, savedRevision, starter }: {
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (!active || authoring || !isPulse || (!event.ctrlKey && !event.metaKey)) return;
       if (event.target instanceof HTMLElement && event.target.closest("#pulse-assistant, #pulse-settings")) return;
+      // A held key, an input composition, and an open modal dialog run no command. A key that
+      // would run one is still consumed, so the browser does not act on it instead.
+      const ignored = event.repeat || event.isComposing ||
+        [...document.querySelectorAll("dialog[open]")].some(dialog => dialog.matches(":modal"));
       if (event.key === "Enter") {
         event.preventDefault();
-        compile();
+        if (!ignored) compile();
       }
       if (event.key.toLowerCase() === "s" && dirty) {
         event.preventDefault();
-        save();
+        if (!ignored) save();
       }
     };
     window.addEventListener("keydown", onKey, true);
