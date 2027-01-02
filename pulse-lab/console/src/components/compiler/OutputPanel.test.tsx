@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { createEvent, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { rpc } from "../../pulse/rpc";
 import OutputPanel from "./OutputPanel";
@@ -66,6 +66,70 @@ it("retains and labels an earlier successful compile when a different draft fail
     source="drive.py" sourceText="drive(port, shape)" snapshot="" busy={false} error=""
     saved={false} fontSize={12} onJump={vi.fn()} onMappedLines={vi.fn()} onController={vi.fn()} onSaveMlir={vi.fn()} />);
   expect(screen.queryByText("Previous compile")).not.toBeInTheDocument();
+});
+
+it("filters, navigates, clears and copies original compiler diagnostics", async () => {
+  const messages = [
+    "Missing value",
+    { message: "Missing label\nCheck the input" },
+    "Unknown action",
+  ];
+  const run: Run = {
+    id: "earlier-compile", action: "compile", status: "succeeded", recipe_path: "experiments/drive.lab.json",
+    diagnostics: messages, artifacts: { scheduled_mlir: {} }, schedule: { events: [] },
+  };
+  vi.mocked(rpc).mockResolvedValue({ text: "pulse.drive %0", encoding: "utf-8", downloadUrl: "" });
+  const clipboard = vi.fn().mockResolvedValue(undefined);
+  const previousClipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: clipboard } });
+  const multilineDiagnostic = () => screen.getByText((_, element) =>
+    element?.tagName === "BUTTON" && element.textContent === "Missing label\nCheck the input");
+  try {
+    render(<OutputPanel result={{ run, draftSource: "drive.py", draftText: "drive(port)" }}
+      source="other.py" sourceText="draft" snapshot="" busy={false} error="Current compile failed"
+      saved={false} fontSize={12} onJump={vi.fn()} onMappedLines={vi.fn()}
+      onController={vi.fn()} onSaveMlir={vi.fn()} />);
+
+    expect(screen.getByText("Previous compile")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Diagnostics (3)" }));
+    expect(screen.getByText("Missing value")).toBeVisible();
+    expect(multilineDiagnostic()).toBeVisible();
+    expect(screen.getByText("Unknown action")).toBeVisible();
+
+    const filter = screen.getByRole("searchbox", { name: "Filter diagnostics" });
+    fireEvent.change(filter, { target: { value: "missing" } });
+    expect(screen.getByText("2 matches")).toBeVisible();
+    expect(screen.getByText("Missing value")).toBeVisible();
+    expect(multilineDiagnostic()).toBeVisible();
+    expect(screen.queryByText("Unknown action")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(multilineDiagnostic()).toHaveAttribute("aria-current", "true");
+    const plainArrow = createEvent.keyDown(filter, { key: "ArrowUp", bubbles: true, cancelable: true });
+    fireEvent(filter, plainArrow);
+    expect(plainArrow.defaultPrevented).toBe(false);
+    expect(multilineDiagnostic()).toHaveAttribute("aria-current", "true");
+    fireEvent.keyDown(filter, { key: "ArrowUp", altKey: true });
+    expect(screen.getByText("Missing value")).toHaveAttribute("aria-current", "true");
+    fireEvent.keyDown(filter, { key: "ArrowDown", altKey: true });
+    expect(multilineDiagnostic()).toHaveAttribute("aria-current", "true");
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    await waitFor(() => expect(clipboard).toHaveBeenCalledWith("Missing label\nCheck the input"));
+
+    fireEvent.change(filter, { target: { value: "not present" } });
+    expect(screen.getByText("0 matches")).toBeVisible();
+    expect(screen.getByText("No matching diagnostics")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.getByText("3 matches")).toBeVisible();
+    expect(screen.getByText("Missing value")).toBeVisible();
+    expect(multilineDiagnostic()).toBeVisible();
+    expect(screen.getByText("Unknown action")).toBeVisible();
+    expect(screen.getByText("Previous compile")).toBeVisible();
+  } finally {
+    if (previousClipboard) Object.defineProperty(navigator, "clipboard", previousClipboard);
+    else Reflect.deleteProperty(navigator, "clipboard");
+  }
 });
 
 it("opens the exact trace row when schedule metadata cannot distinguish two timed operations", async () => {
